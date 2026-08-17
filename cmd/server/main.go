@@ -10,13 +10,27 @@ import (
 	"time"
 
 	"supportiq/internal/config"
+	"supportiq/internal/database"
 	"supportiq/internal/tickets"
 )
 
 func main() {
 	cfg := config.Load()
 
-	ticketRepo := tickets.NewMemoryRepository()
+	mongoClient, err := database.Connect(cfg.MongoURI)
+	if err != nil {
+		log.Fatalf("mongo connect: %v", err)
+	}
+	defer func() {
+		if err := database.Disconnect(mongoClient); err != nil {
+			log.Printf("mongo disconnect: %v", err)
+		}
+	}()
+
+	ticketRepo := tickets.NewMongoRepository(mongoClient.Database(cfg.MongoDB))
+	if err := ticketRepo.EnsureIndexes(context.Background()); err != nil {
+		log.Fatalf("ensure ticket indexes: %v", err)
+	}
 	ticketSvc := tickets.NewService(ticketRepo)
 	ticketHandler := tickets.NewHandler(ticketSvc)
 

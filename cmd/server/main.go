@@ -9,9 +9,12 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/Sahithyavangala/SupportIQ/internal/auth"
 	"github.com/Sahithyavangala/SupportIQ/internal/config"
 	"github.com/Sahithyavangala/SupportIQ/internal/database"
+	"github.com/Sahithyavangala/SupportIQ/internal/middleware"
 	"github.com/Sahithyavangala/SupportIQ/internal/tickets"
+	"github.com/Sahithyavangala/SupportIQ/internal/users"
 )
 
 func main() {
@@ -26,16 +29,29 @@ func main() {
 			log.Printf("mongo disconnect: %v", err)
 		}
 	}()
+	db := mongoClient.Database(cfg.MongoDB)
 
-	ticketRepo := tickets.NewMongoRepository(mongoClient.Database(cfg.MongoDB))
+	tokens := auth.NewTokenIssuer(cfg.JWTSecret, cfg.JWTTTL)
+
+	userRepo := users.NewMongoRepository(db)
+	if err := userRepo.EnsureIndexes(context.Background()); err != nil {
+		log.Fatalf("ensure user indexes: %v", err)
+	}
+	userSvc := users.NewService(userRepo, tokens, cfg.AdminBootstrapEmail)
+	userHandler := users.NewHandler(userSvc)
+
+	ticketRepo := tickets.NewMongoRepository(db)
 	if err := ticketRepo.EnsureIndexes(context.Background()); err != nil {
 		log.Fatalf("ensure ticket indexes: %v", err)
 	}
 	ticketSvc := tickets.NewService(ticketRepo)
 	ticketHandler := tickets.NewHandler(ticketSvc)
 
+	requireAuth := middleware.RequireAuth(tokens)
+
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", healthHandler)
+	userHandler.Register(mux, requireAuth, middleware.RequireRole)
 	ticketHandler.Register(mux)
 
 	srv := &http.Server{

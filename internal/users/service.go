@@ -86,3 +86,7 @@ func (s *Service) UpdateRole(ctx context.Context, id string, role auth.Role) (*U
 	}
 	return s.repo.UpdateRole(ctx, id, role)
 }
+
+func (s *Service) List(ctx context.Context) ([]User, error) {
+	return s.repo.List(ctx)
+}

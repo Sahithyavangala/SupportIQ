@@ -63,6 +63,20 @@ func (r *MongoRepository) GetByID(ctx context.Context, id string) (*User, error)
 	return &u, nil
 }
 
+func (r *MongoRepository) List(ctx context.Context) ([]User, error) {
+	cursor, err := r.collection.Find(ctx, bson.M{}, options.Find().SetSort(bson.D{{Key: "createdAt", Value: -1}}))
+	if err != nil {
+		return nil, err
+	}
+	defer cursor.Close(ctx)
+
+	users := make([]User, 0)
+	if err := cursor.All(ctx, &users); err != nil {
+		return nil, err
+	}
+	return users, nil
+}
+
 func (r *MongoRepository) UpdateRole(ctx context.Context, id string, role auth.Role) (*User, error) {
 	result := r.collection.FindOneAndUpdate(
 		ctx,

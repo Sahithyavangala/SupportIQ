@@ -27,6 +27,7 @@ func (h *Handler) Register(
 	mux.HandleFunc("POST /api/v1/auth/login", h.login)
 	mux.HandleFunc("GET /api/v1/auth/me", requireAuth(h.me))
 	mux.HandleFunc("PATCH /api/v1/users/{id}/role", requireAuth(requireRole(auth.RoleAdmin)(h.updateRole)))
+	mux.HandleFunc("GET /api/v1/users", requireAuth(requireRole(auth.RoleAdmin)(h.list)))
 }
 
 func (h *Handler) register(w http.ResponseWriter, r *http.Request) {
@@ -90,6 +91,15 @@ func (h *Handler) me(w http.ResponseWriter, r *http.Request) {
 	}
 
 	response.JSON(w, http.StatusOK, u)
+}
+
+func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
+	users, err := h.svc.List(r.Context())
+	if err != nil {
+		response.Error(w, http.StatusInternalServerError, "failed to list users")
+		return
+	}
+	response.JSON(w, http.StatusOK, users)
 }
 
 func (h *Handler) updateRole(w http.ResponseWriter, r *http.Request) {

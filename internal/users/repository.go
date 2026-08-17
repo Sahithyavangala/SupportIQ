@@ -11,4 +11,5 @@ type Repository interface {
 	GetByEmail(ctx context.Context, email string) (*User, error)
 	GetByID(ctx context.Context, id string) (*User, error)
 	UpdateRole(ctx context.Context, id string, role auth.Role) (*User, error)
+	List(ctx context.Context) ([]User, error)
 }

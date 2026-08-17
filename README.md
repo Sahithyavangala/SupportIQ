@@ -115,6 +115,7 @@ All routes except `/health`, `/api/v1/auth/register`, and
 | POST | `/api/v1/auth/register` | none | |
 | POST | `/api/v1/auth/login` | none | |
 | GET | `/api/v1/auth/me` | any | |
+| GET | `/api/v1/users` | admin | list all users |
 | PATCH | `/api/v1/users/:id/role` | admin | |
 | POST | `/api/v1/tickets` | any | `createdBy` is always the caller |
 | GET | `/api/v1/tickets` | any | users see only their own; `?status=&priority=&page=&limit=` |

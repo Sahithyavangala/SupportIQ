@@ -73,6 +73,17 @@ func (r *fakeRepository) UpdateRole(ctx context.Context, id string, role auth.Ro
 	return &u, nil
 }
 
+func (r *fakeRepository) List(ctx context.Context) ([]User, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	users := make([]User, 0, len(r.byID))
+	for _, u := range r.byID {
+		users = append(users, u)
+	}
+	return users, nil
+}
+
 func newTestService(adminEmail string) *Service {
 	return NewService(newFakeRepository(), auth.NewTokenIssuer("test-secret", time.Hour), adminEmail)
 }

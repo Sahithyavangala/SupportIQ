@@ -8,7 +8,7 @@ sentiment, and a summary via a background worker pool.
 ## Architecture
 
 ```
-React/Angular frontend (not built yet)
+React frontend (frontend/)
             |
             | REST (JWT bearer auth)
             v
@@ -50,6 +50,7 @@ internal/
   config/         environment-based configuration
 pkg/response/     consistent JSON response envelope
 ai-service/       mock FastAPI prediction service (Python)
+frontend/         React + TypeScript dashboard (see frontend/README.md)
 ```
 
 Tickets and users are both built behind a `Repository` interface with
@@ -87,6 +88,21 @@ Starts MongoDB, the AI service, and the Go API together. **Note:** this
 compose stack was written carefully but not yet run end-to-end on this
 machine (Docker wasn't installed here) — please run it and report back if
 anything doesn't come up cleanly.
+
+## Frontend
+
+A React + TypeScript + Tailwind dashboard lives in [frontend/](frontend/) —
+login/register, ticket list with live status/priority filters, ticket detail
+with the AI analysis card, admin analytics, and user role management, all
+with toast notifications. See [frontend/README.md](frontend/README.md) for
+setup and Vercel deployment instructions.
+
+```bash
+cd frontend
+cp .env.example .env   # point VITE_API_URL at your Go API
+npm install
+npm run dev
+```
 
 ## Environment variables
 
@@ -182,11 +198,11 @@ generate/parse/expiry/tamper).
 
 Built so far: auth + roles, ticket CRUD, MongoDB persistence with indexes,
 AI integration via a background worker pool, analytics, structured logging,
-unit tests, Docker, Render deployment config.
+unit tests, Docker, Render deployment config, and a full React frontend
+(see [frontend/README.md](frontend/README.md)).
 
 Deliberately not yet built: Redis caching, rate limiting, a real ML/LLM
-model behind the AI service, a frontend. **Note on deployment:** this
-backend runs on Render (see above) — not Vercel, which doesn't support
+model behind the AI service. **Note on deployment:** the Go API + AI
+service run on Render (see above) — not Vercel, which doesn't support
 persistent Go servers, background goroutine workers, or hosting MongoDB.
-Vercel is still a fine choice later for a React frontend that talks to
-this API.
+The frontend deploys to Vercel instead (see frontend/README.md).

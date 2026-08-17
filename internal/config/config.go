@@ -3,6 +3,7 @@ package config
 
 import (
 	"os"
+	"strconv"
 	"time"
 )
 
@@ -13,6 +14,7 @@ type Config struct {
 	JWTSecret           string
 	JWTTTL              time.Duration
 	AIServiceURL        string
+	AIWorkerCount       int
 	AdminBootstrapEmail string
 }
 
@@ -24,8 +26,21 @@ func Load() Config {
 		JWTSecret:           getEnv("JWT_SECRET", "dev-secret-change-me"),
 		JWTTTL:              24 * time.Hour,
 		AIServiceURL:        getEnv("AI_SERVICE_URL", "http://localhost:9000"),
+		AIWorkerCount:       getEnvInt("AI_WORKER_COUNT", 4),
 		AdminBootstrapEmail: getEnv("ADMIN_BOOTSTRAP_EMAIL", ""),
 	}
+}
+
+func getEnvInt(key string, fallback int) int {
+	v := os.Getenv(key)
+	if v == "" {
+		return fallback
+	}
+	n, err := strconv.Atoi(v)
+	if err != nil {
+		return fallback
+	}
+	return n
 }
 
 func getEnv(key, fallback string) string {

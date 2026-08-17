@@ -11,12 +11,20 @@ import (
 	"github.com/Sahithyavangala/SupportIQ/pkg/response"
 )
 
-type Handler struct {
-	svc *Service
+// AIEnqueuer hands a newly created ticket off for asynchronous AI analysis.
+// Implemented by the background worker pool; kept as an interface here so
+// this package never imports the worker/ai packages.
+type AIEnqueuer interface {
+	Enqueue(ticketID, title, description string)
 }
 
-func NewHandler(svc *Service) *Handler {
-	return &Handler{svc: svc}
+type Handler struct {
+	svc      *Service
+	enqueuer AIEnqueuer
+}
+
+func NewHandler(svc *Service, enqueuer AIEnqueuer) *Handler {
+	return &Handler{svc: svc, enqueuer: enqueuer}
 }
 
 // Register wires ticket routes onto the given mux. Every route requires
@@ -51,6 +59,10 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 		}
 		response.Error(w, http.StatusInternalServerError, "failed to create ticket")
 		return
+	}
+
+	if h.enqueuer != nil {
+		h.enqueuer.Enqueue(t.ID, t.Title, t.Description)
 	}
 
 	response.JSON(w, http.StatusCreated, t)

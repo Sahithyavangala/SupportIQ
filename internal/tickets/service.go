@@ -54,3 +54,7 @@ func (s *Service) Update(ctx context.Context, id string, in UpdateInput) (*Ticke
 func (s *Service) Delete(ctx context.Context, id string) error {
 	return s.repo.Delete(ctx, id)
 }
+
+func (s *Service) SetAIAnalysis(ctx context.Context, id string, priority Priority, analysis AIAnalysis) error {
+	return s.repo.SetAIAnalysis(ctx, id, priority, analysis)
+}

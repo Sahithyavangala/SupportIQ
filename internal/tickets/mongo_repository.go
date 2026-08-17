@@ -125,6 +125,25 @@ func (r *MongoRepository) Update(ctx context.Context, id string, update UpdateIn
 	return &t, nil
 }
 
+func (r *MongoRepository) SetAIAnalysis(ctx context.Context, id string, priority Priority, analysis AIAnalysis) error {
+	res, err := r.collection.UpdateOne(
+		ctx,
+		bson.M{"_id": id},
+		bson.M{"$set": bson.M{
+			"priority":   priority,
+			"aiAnalysis": analysis,
+			"updatedAt":  time.Now().UTC(),
+		}},
+	)
+	if err != nil {
+		return err
+	}
+	if res.MatchedCount == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
 func (r *MongoRepository) Delete(ctx context.Context, id string) error {
 	res, err := r.collection.DeleteOne(ctx, bson.M{"_id": id})
 	if err != nil {

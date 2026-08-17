@@ -107,6 +107,22 @@ func (r *MemoryRepository) Update(ctx context.Context, id string, update UpdateI
 	return &t, nil
 }
 
+func (r *MemoryRepository) SetAIAnalysis(ctx context.Context, id string, priority Priority, analysis AIAnalysis) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	t, ok := r.tickets[id]
+	if !ok {
+		return ErrNotFound
+	}
+
+	t.Priority = priority
+	t.AIAnalysis = &analysis
+	t.UpdatedAt = time.Now().UTC()
+	r.tickets[id] = t
+	return nil
+}
+
 func (r *MemoryRepository) Delete(ctx context.Context, id string) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()

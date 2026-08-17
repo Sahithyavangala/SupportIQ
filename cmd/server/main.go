@@ -9,12 +9,14 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/Sahithyavangala/SupportIQ/internal/ai"
 	"github.com/Sahithyavangala/SupportIQ/internal/auth"
 	"github.com/Sahithyavangala/SupportIQ/internal/config"
 	"github.com/Sahithyavangala/SupportIQ/internal/database"
 	"github.com/Sahithyavangala/SupportIQ/internal/middleware"
 	"github.com/Sahithyavangala/SupportIQ/internal/tickets"
 	"github.com/Sahithyavangala/SupportIQ/internal/users"
+	"github.com/Sahithyavangala/SupportIQ/internal/worker"
 )
 
 func main() {
@@ -45,7 +47,14 @@ func main() {
 		log.Fatalf("ensure ticket indexes: %v", err)
 	}
 	ticketSvc := tickets.NewService(ticketRepo)
-	ticketHandler := tickets.NewHandler(ticketSvc)
+
+	aiClient := ai.NewClient(cfg.AIServiceURL)
+	aiPool := worker.NewAIPool(cfg.AIWorkerCount, aiClient, ticketSvc)
+	workerCtx, stopWorkers := context.WithCancel(context.Background())
+	defer stopWorkers()
+	aiPool.Start(workerCtx)
+
+	ticketHandler := tickets.NewHandler(ticketSvc, aiPool)
 
 	requireAuth := middleware.RequireAuth(tokens)
 

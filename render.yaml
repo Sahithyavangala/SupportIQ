@@ -30,6 +30,10 @@ services:
         sync: false
       - key: ALLOWED_ORIGIN
         value: "*"
+      - key: REDIS_URL
+        sync: false # optional — caching is disabled if left unset. A free
+        # option is Upstash (upstash.com, Redis-compatible, no card
+        # required); check Render's own Key Value add-on too, plan-dependent.
 
   - type: web
     name: supportiq-ai

@@ -17,6 +17,7 @@ type Config struct {
 	AIWorkerCount       int
 	AdminBootstrapEmail string
 	AllowedOrigin       string
+	RedisURL            string
 }
 
 const DefaultJWTSecret = "dev-secret-change-me"
@@ -32,6 +33,10 @@ func Load() Config {
 		AIWorkerCount:       getEnvInt("AI_WORKER_COUNT", 4),
 		AdminBootstrapEmail: getEnv("ADMIN_BOOTSTRAP_EMAIL", ""),
 		AllowedOrigin:       getEnv("ALLOWED_ORIGIN", "*"),
+		// Empty by default: caching is optional. See internal/cache — every
+		// helper there is a no-op on a nil client, so the app runs the same
+		// with or without Redis configured.
+		RedisURL: getEnv("REDIS_URL", ""),
 	}
 }
 

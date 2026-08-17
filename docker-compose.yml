@@ -16,6 +16,16 @@ services:
     ports:
       - "9000:9000"
 
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   api:
     build: .
     ports:
@@ -28,11 +38,14 @@ services:
       AI_SERVICE_URL: http://ai-service:9000
       AI_WORKER_COUNT: "4"
       ADMIN_BOOTSTRAP_EMAIL: ${ADMIN_BOOTSTRAP_EMAIL:-}
+      REDIS_URL: redis://redis:6379
     depends_on:
       mongo:
         condition: service_healthy
       ai-service:
         condition: service_started
+      redis:
+        condition: service_healthy
 
 volumes:
   mongo_data:

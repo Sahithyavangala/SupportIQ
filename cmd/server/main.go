@@ -12,6 +12,7 @@ import (
 	"github.com/Sahithyavangala/SupportIQ/internal/ai"
 	"github.com/Sahithyavangala/SupportIQ/internal/analytics"
 	"github.com/Sahithyavangala/SupportIQ/internal/auth"
+	"github.com/Sahithyavangala/SupportIQ/internal/cache"
 	"github.com/Sahithyavangala/SupportIQ/internal/config"
 	"github.com/Sahithyavangala/SupportIQ/internal/database"
 	"github.com/Sahithyavangala/SupportIQ/internal/middleware"
@@ -41,6 +42,18 @@ func main() {
 	}()
 	db := mongoClient.Database(cfg.MongoDB)
 
+	// Caching is a resilience-neutral optimization: if Redis is configured
+	// but unreachable, log it and keep running with caching disabled rather
+	// than take the whole API down over it.
+	cacheClient, err := cache.Connect(cfg.RedisURL)
+	if err != nil {
+		logger.Warn("redis connect failed, continuing without caching", "error", err)
+		cacheClient = nil
+	} else if cacheClient != nil {
+		logger.Info("redis cache connected")
+	}
+	defer cacheClient.Close()
+
 	tokens := auth.NewTokenIssuer(cfg.JWTSecret, cfg.JWTTTL)
 
 	userRepo := users.NewMongoRepository(db)
@@ -56,7 +69,7 @@ func main() {
 		logger.Error("ensure ticket indexes", "error", err)
 		os.Exit(1)
 	}
-	ticketSvc := tickets.NewService(ticketRepo)
+	ticketSvc := tickets.NewService(ticketRepo, cacheClient)
 
 	aiClient := ai.NewClient(cfg.AIServiceURL)
 	aiPool := worker.NewAIPool(cfg.AIWorkerCount, aiClient, ticketSvc)
@@ -67,7 +80,7 @@ func main() {
 	ticketHandler := tickets.NewHandler(ticketSvc, aiPool)
 
 	analyticsRepo := analytics.NewMongoRepository(db)
-	analyticsSvc := analytics.NewService(analyticsRepo)
+	analyticsSvc := analytics.NewService(analyticsRepo, cacheClient)
 	analyticsHandler := analytics.NewHandler(analyticsSvc)
 
 	requireAuth := middleware.RequireAuth(tokens)

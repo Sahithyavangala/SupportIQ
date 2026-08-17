@@ -7,7 +7,7 @@ import (
 )
 
 func newTestService() *Service {
-	return NewService(NewMemoryRepository())
+	return NewService(NewMemoryRepository(), nil)
 }
 
 func TestCreate_ValidatesRequiredFields(t *testing.T) {

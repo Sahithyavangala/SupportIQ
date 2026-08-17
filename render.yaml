@@ -1,0 +1,40 @@
+# Render Blueprint: deploys the Go API and AI service as two Docker web
+# services from this repo. In the Render dashboard: New -> Blueprint ->
+# select this repo. Env vars marked "sync: false" are secrets you must
+# fill in yourself in the Render dashboard after the blueprint is created
+# — they are intentionally not committed here.
+#
+# MongoDB itself is not defined here: Render has no managed MongoDB, so
+# MONGO_URI points at whatever MongoDB host you're already using (e.g.
+# MongoDB Atlas).
+services:
+  - type: web
+    name: supportiq-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: MONGO_URI
+        sync: false
+      - key: MONGO_DB
+        value: supportiq
+      - key: JWT_SECRET
+        generateValue: true
+      - key: AI_SERVICE_URL
+        sync: false # set to the AI service's public URL after it deploys, e.g. https://supportiq-ai.onrender.com
+      - key: AI_WORKER_COUNT
+        value: "4"
+      - key: ADMIN_BOOTSTRAP_EMAIL
+        sync: false
+      - key: ALLOWED_ORIGIN
+        value: "*"
+
+  - type: web
+    name: supportiq-ai
+    runtime: docker
+    dockerfilePath: ./ai-service/Dockerfile
+    dockerContext: ./ai-service
+    plan: free
+    healthCheckPath: /health

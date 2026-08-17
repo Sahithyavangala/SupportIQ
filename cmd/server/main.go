@@ -25,6 +25,9 @@ func main() {
 	slog.SetDefault(logger)
 
 	cfg := config.Load()
+	if cfg.JWTSecret == config.DefaultJWTSecret {
+		logger.Warn("JWT_SECRET is not set, using the insecure development default — set it before deploying to production")
+	}
 
 	mongoClient, err := database.Connect(cfg.MongoURI)
 	if err != nil {
@@ -75,7 +78,7 @@ func main() {
 	ticketHandler.Register(mux, requireAuth, middleware.RequireRole)
 	analyticsHandler.Register(mux, requireAuth, middleware.RequireRole)
 
-	handler := middleware.Logging(logger)(mux)
+	handler := middleware.Logging(logger)(middleware.CORS(cfg.AllowedOrigin)(mux))
 
 	srv := &http.Server{
 		Addr:         ":" + cfg.Port,

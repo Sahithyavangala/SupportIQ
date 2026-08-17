@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/Sahithyavangala/SupportIQ/internal/ai"
+	"github.com/Sahithyavangala/SupportIQ/internal/analytics"
 	"github.com/Sahithyavangala/SupportIQ/internal/auth"
 	"github.com/Sahithyavangala/SupportIQ/internal/config"
 	"github.com/Sahithyavangala/SupportIQ/internal/database"
@@ -56,12 +57,17 @@ func main() {
 
 	ticketHandler := tickets.NewHandler(ticketSvc, aiPool)
 
+	analyticsRepo := analytics.NewMongoRepository(db)
+	analyticsSvc := analytics.NewService(analyticsRepo)
+	analyticsHandler := analytics.NewHandler(analyticsSvc)
+
 	requireAuth := middleware.RequireAuth(tokens)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", healthHandler)
 	userHandler.Register(mux, requireAuth, middleware.RequireRole)
 	ticketHandler.Register(mux, requireAuth, middleware.RequireRole)
+	analyticsHandler.Register(mux, requireAuth, middleware.RequireRole)
 
 	srv := &http.Server{
 		Addr:         ":" + cfg.Port,

@@ -2,7 +2,7 @@ package main
 
 import (
 	"context"
-	"log"
+	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
@@ -21,15 +21,19 @@ import (
 )
 
 func main() {
+	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	slog.SetDefault(logger)
+
 	cfg := config.Load()
 
 	mongoClient, err := database.Connect(cfg.MongoURI)
 	if err != nil {
-		log.Fatalf("mongo connect: %v", err)
+		logger.Error("mongo connect", "error", err)
+		os.Exit(1)
 	}
 	defer func() {
 		if err := database.Disconnect(mongoClient); err != nil {
-			log.Printf("mongo disconnect: %v", err)
+			logger.Error("mongo disconnect", "error", err)
 		}
 	}()
 	db := mongoClient.Database(cfg.MongoDB)
@@ -38,14 +42,16 @@ func main() {
 
 	userRepo := users.NewMongoRepository(db)
 	if err := userRepo.EnsureIndexes(context.Background()); err != nil {
-		log.Fatalf("ensure user indexes: %v", err)
+		logger.Error("ensure user indexes", "error", err)
+		os.Exit(1)
 	}
 	userSvc := users.NewService(userRepo, tokens, cfg.AdminBootstrapEmail)
 	userHandler := users.NewHandler(userSvc)
 
 	ticketRepo := tickets.NewMongoRepository(db)
 	if err := ticketRepo.EnsureIndexes(context.Background()); err != nil {
-		log.Fatalf("ensure ticket indexes: %v", err)
+		logger.Error("ensure ticket indexes", "error", err)
+		os.Exit(1)
 	}
 	ticketSvc := tickets.NewService(ticketRepo)
 
@@ -69,17 +75,20 @@ func main() {
 	ticketHandler.Register(mux, requireAuth, middleware.RequireRole)
 	analyticsHandler.Register(mux, requireAuth, middleware.RequireRole)
 
+	handler := middleware.Logging(logger)(mux)
+
 	srv := &http.Server{
 		Addr:         ":" + cfg.Port,
-		Handler:      mux,
+		Handler:      handler,
 		ReadTimeout:  10 * time.Second,
 		WriteTimeout: 10 * time.Second,
 	}
 
 	go func() {
-		log.Printf("supportiq listening on :%s", cfg.Port)
+		logger.Info("supportiq listening", "port", cfg.Port)
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			log.Fatalf("server error: %v", err)
+			logger.Error("server error", "error", err)
+			os.Exit(1)
 		}
 	}()
 
@@ -87,14 +96,15 @@ func main() {
 	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
 	<-stop
 
-	log.Println("shutting down...")
+	logger.Info("shutting down")
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
 	if err := srv.Shutdown(ctx); err != nil {
-		log.Fatalf("forced shutdown: %v", err)
+		logger.Error("forced shutdown", "error", err)
+		os.Exit(1)
 	}
-	log.Println("server stopped")
+	logger.Info("server stopped")
 }
 
 func healthHandler(w http.ResponseWriter, r *http.Request) {

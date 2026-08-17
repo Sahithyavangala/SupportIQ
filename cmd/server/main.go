@@ -91,7 +91,7 @@ func main() {
 	ticketHandler.Register(mux, requireAuth, middleware.RequireRole)
 	analyticsHandler.Register(mux, requireAuth, middleware.RequireRole)
 
-	handler := middleware.Logging(logger)(middleware.CORS(cfg.AllowedOrigin)(mux))
+	handler := middleware.Gzip(middleware.Logging(logger)(middleware.CORS(cfg.AllowedOrigin)(mux)))
 
 	srv := &http.Server{
 		Addr:         ":" + cfg.Port,

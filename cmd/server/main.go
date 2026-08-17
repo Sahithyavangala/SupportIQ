@@ -9,9 +9,9 @@ import (
 	"syscall"
 	"time"
 
-	"supportiq/internal/config"
-	"supportiq/internal/database"
-	"supportiq/internal/tickets"
+	"github.com/Sahithyavangala/SupportIQ/internal/config"
+	"github.com/Sahithyavangala/SupportIQ/internal/database"
+	"github.com/Sahithyavangala/SupportIQ/internal/tickets"
 )
 
 func main() {

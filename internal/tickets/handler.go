@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"supportiq/pkg/response"
+	"github.com/Sahithyavangala/SupportIQ/pkg/response"
 )
 
 type Handler struct {

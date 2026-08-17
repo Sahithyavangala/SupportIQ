@@ -1,4 +1,4 @@
-module supportiq
+module github.com/Sahithyavangala/SupportIQ
 
 go 1.26.5
 

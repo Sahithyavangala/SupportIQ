@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/Sahithyavangala/SupportIQ/internal/auth"
+	"github.com/Sahithyavangala/SupportIQ/internal/middleware"
 	"github.com/Sahithyavangala/SupportIQ/pkg/response"
 )
 
@@ -17,21 +19,29 @@ func NewHandler(svc *Service) *Handler {
 	return &Handler{svc: svc}
 }
 
-// Register wires ticket routes onto the given mux.
-func (h *Handler) Register(mux *http.ServeMux) {
-	mux.HandleFunc("POST /api/v1/tickets", h.create)
-	mux.HandleFunc("GET /api/v1/tickets", h.list)
-	mux.HandleFunc("GET /api/v1/tickets/{id}", h.get)
-	mux.HandleFunc("PATCH /api/v1/tickets/{id}", h.update)
-	mux.HandleFunc("DELETE /api/v1/tickets/{id}", h.delete)
+// Register wires ticket routes onto the given mux. Every route requires
+// authentication; update/delete are additionally restricted by role.
+func (h *Handler) Register(
+	mux *http.ServeMux,
+	requireAuth func(http.HandlerFunc) http.HandlerFunc,
+	requireRole func(...auth.Role) func(http.HandlerFunc) http.HandlerFunc,
+) {
+	mux.HandleFunc("POST /api/v1/tickets", requireAuth(h.create))
+	mux.HandleFunc("GET /api/v1/tickets", requireAuth(h.list))
+	mux.HandleFunc("GET /api/v1/tickets/{id}", requireAuth(h.get))
+	mux.HandleFunc("PATCH /api/v1/tickets/{id}", requireAuth(requireRole(auth.RoleAgent, auth.RoleAdmin)(h.update)))
+	mux.HandleFunc("DELETE /api/v1/tickets/{id}", requireAuth(requireRole(auth.RoleAdmin)(h.delete)))
 }
 
 func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
+	claims, _ := middleware.ClaimsFromContext(r.Context())
+
 	var in CreateInput
 	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
 		response.Error(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
+	in.CreatedBy = claims.UserID // never trust a client-supplied owner
 
 	t, err := h.svc.Create(r.Context(), in)
 	if err != nil {
@@ -47,12 +57,18 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
+	claims, _ := middleware.ClaimsFromContext(r.Context())
+
 	q := r.URL.Query()
 	filter := ListFilter{
 		Status:   Status(q.Get("status")),
 		Priority: Priority(q.Get("priority")),
 		Page:     atoiOr(q.Get("page"), 1),
 		Limit:    atoiOr(q.Get("limit"), 20),
+	}
+	// Plain users only ever see their own tickets; agents/admins see everything.
+	if auth.Role(claims.Role) == auth.RoleUser {
+		filter.CreatedBy = claims.UserID
 	}
 
 	result, err := h.svc.List(r.Context(), filter)
@@ -65,6 +81,7 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
+	claims, _ := middleware.ClaimsFromContext(r.Context())
 	id := r.PathValue("id")
 
 	t, err := h.svc.Get(r.Context(), id)
@@ -74,6 +91,11 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		response.Error(w, http.StatusInternalServerError, "failed to get ticket")
+		return
+	}
+
+	if auth.Role(claims.Role) == auth.RoleUser && t.CreatedBy != claims.UserID {
+		response.Error(w, http.StatusForbidden, "insufficient permissions")
 		return
 	}
 

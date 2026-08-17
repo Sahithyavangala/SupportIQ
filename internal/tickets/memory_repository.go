@@ -55,6 +55,9 @@ func (r *MemoryRepository) List(ctx context.Context, filter ListFilter) (ListRes
 		if filter.Priority != "" && t.Priority != filter.Priority {
 			continue
 		}
+		if filter.CreatedBy != "" && t.CreatedBy != filter.CreatedBy {
+			continue
+		}
 		matched = append(matched, t)
 	}
 

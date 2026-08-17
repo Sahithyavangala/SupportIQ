@@ -26,6 +26,8 @@ func (r *MongoRepository) EnsureIndexes(ctx context.Context) error {
 		{Keys: bson.D{{Key: "status", Value: 1}}},
 		{Keys: bson.D{{Key: "priority", Value: 1}}},
 		{Keys: bson.D{{Key: "createdAt", Value: -1}}},
+		{Keys: bson.D{{Key: "createdBy", Value: 1}}},
+		{Keys: bson.D{{Key: "assignedTo", Value: 1}}},
 		{Keys: bson.D{{Key: "status", Value: 1}, {Key: "priority", Value: 1}}},
 	})
 	return err
@@ -60,6 +62,9 @@ func (r *MongoRepository) List(ctx context.Context, filter ListFilter) (ListResu
 	}
 	if filter.Priority != "" {
 		query["priority"] = filter.Priority
+	}
+	if filter.CreatedBy != "" {
+		query["createdBy"] = filter.CreatedBy
 	}
 
 	total, err := r.collection.CountDocuments(ctx, query)

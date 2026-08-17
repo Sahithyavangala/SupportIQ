@@ -60,10 +60,11 @@ type UpdateInput struct {
 }
 
 type ListFilter struct {
-	Status   Status
-	Priority Priority
-	Page     int
-	Limit    int
+	Status    Status
+	Priority  Priority
+	CreatedBy string
+	Page      int
+	Limit     int
 }
 
 type ListResult struct {

@@ -52,7 +52,7 @@ func main() {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", healthHandler)
 	userHandler.Register(mux, requireAuth, middleware.RequireRole)
-	ticketHandler.Register(mux)
+	ticketHandler.Register(mux, requireAuth, middleware.RequireRole)
 
 	srv := &http.Server{
 		Addr:         ":" + cfg.Port,

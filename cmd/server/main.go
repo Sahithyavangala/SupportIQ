@@ -10,13 +10,19 @@ import (
 	"time"
 
 	"supportiq/internal/config"
+	"supportiq/internal/tickets"
 )
 
 func main() {
 	cfg := config.Load()
 
+	ticketRepo := tickets.NewMemoryRepository()
+	ticketSvc := tickets.NewService(ticketRepo)
+	ticketHandler := tickets.NewHandler(ticketSvc)
+
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", healthHandler)
+	ticketHandler.Register(mux)
 
 	srv := &http.Server{
 		Addr:         ":" + cfg.Port,
